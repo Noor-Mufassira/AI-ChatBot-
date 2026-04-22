@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="page-bg">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo-section">
+            <div class="bot-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <rect x="4" y="8" width="16" height="12" rx="3" fill="#ffffff"/>
+                    <circle cx="9" cy="13" r="1.5" fill="#7c3aed"/>
+                    <circle cx="15" cy="13" r="1.5" fill="#7c3aed"/>
+                    <rect x="9" y="17" width="6" height="1.2" rx="0.6" fill="#7c3aed"/>
+                    <rect x="11" y="5" width="2" height="3" rx="1" fill="#ffffff"/>
+                    <circle cx="12" cy="4" r="1.5" fill="#ffffff"/>
+                    <rect x="2" y="11" width="2" height="4" rx="1" fill="#ffffff"/>
+                    <rect x="20" y="11" width="2" height="4" rx="1" fill="#ffffff"/>
+                </svg>
+            </div>
+            <div class="logo-text">
+                <strong>AI Chatbot</strong>
+                <span>Your AI Assistant</span>
+            </div>
+        </div>
+        <button class="dark-mode-btn" onclick="toggleDark()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            Dark Mode
+        </button>
+    </nav>
+
+    <!-- Chat Card -->
+    <div class="chat-card">
+
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+            <div class="welcome-inner">
+                <span class="sparkle">✦</span>
+                <strong>Welcome to AI Chatbot!</strong>
+                <p>Ask me anything. I'm here to help you.</p>
+            </div>
+        </div>
+
+        <!-- Messages scroll area -->
+        <div class="chat-scroll" id="chatWindow">
+            <div id="chatbox"></div>
+        </div>
+
+        <!-- Input bar -->
+        <div class="input-section">
+            <div class="input-container">
+                <button class="emoji-btn" title="Emoji">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                        <line x1="9" y1="9" x2="9.01" y2="9" stroke-linecap="round" stroke-width="3"/>
+                        <line x1="15" y1="9" x2="15.01" y2="9" stroke-linecap="round" stroke-width="3"/>
+                    </svg>
+                </button>
+                <input type="text" id="userInput" placeholder="Type a message..." autocomplete="off">
+                <button id="sendBtn" onclick="sendMessage()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                    Send
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const conversationHistory = [];
+
+    function getTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function scrollToBottom() {
+        const win = document.getElementById('chatWindow');
+        win.scrollTop = win.scrollHeight;
+    }
+
+    const botSVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="8" width="16" height="12" rx="3" fill="white"/>
+        <circle cx="9" cy="13" r="1.5" fill="#7c3aed"/>
+        <circle cx="15" cy="13" r="1.5" fill="#7c3aed"/>
+        <rect x="9" y="17" width="6" height="1.2" rx="0.6" fill="#7c3aed"/>
+        <rect x="11" y="5" width="2" height="3" rx="1" fill="white"/>
+        <circle cx="12" cy="4" r="1.5" fill="white"/>
+        <rect x="2" y="11" width="2" height="4" rx="1" fill="white"/>
+        <rect x="20" y="11" width="2" height="4" rx="1" fill="white"/>
+    </svg>`;
+
+    const userSVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+    </svg>`;
+
+    function addMessage(role, text, time) {
+        const chatbox = document.getElementById('chatbox');
+        const isUser = role === 'user';
+
+        const row = document.createElement('div');
+        row.className = `msg-row ${isUser ? 'user-row' : 'ai-row'}`;
+
+        if (isUser) {
+            row.innerHTML = `
+                <div class="bubble user-bubble">
+                    ${text}
+                    <div class="time">${time}</div>
+                </div>
+                <div class="avatar user-avatar">${userSVG}</div>`;
+        } else {
+            row.innerHTML = `
+                <div class="avatar ai-avatar">${botSVG}</div>
+                <div class="bubble ai-bubble">
+                    ${text}
+                    <div class="time">${time}</div>
+                </div>`;
+        }
+
+        chatbox.appendChild(row);
+        scrollToBottom();
+    }
+
+    function showTyping() {
+        const chatbox = document.getElementById('chatbox');
+        const indicator = document.createElement('div');
+        indicator.className = 'msg-row ai-row';
+        indicator.id = 'typingIndicator';
+        indicator.innerHTML = `
+            <div class="avatar ai-avatar">${botSVG}</div>
+            <div class="typing-bubble">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>`;
+        chatbox.appendChild(indicator);
+        scrollToBottom();
+    }
+
+    function removeTyping() {
+        const el = document.getElementById('typingIndicator');
+        if (el) el.remove();
+    }
+
+    async function sendMessage() {
+        const inputField = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const input = inputField.value.trim();
+        if (!input) return;
+
+        const time = getTime();
+        addMessage('user', input, time);
+        inputField.value = '';
+        sendBtn.disabled = true;
+
+        conversationHistory.push({ role: 'user', content: input });
+        showTyping();
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: input })
+            });
+
+            const data = await response.json();
+            removeTyping();
+
+            const reply = data.reply || 'Sorry, I could not get a response.';
+            conversationHistory.push({ role: 'assistant', content: reply });
+            addMessage('assistant', reply, getTime());
+
+        } catch (err) {
+            removeTyping();
+            addMessage('assistant', '⚠️ Something went wrong. Please try again.', getTime());
+        }
+
+        sendBtn.disabled = false;
+        inputField.focus();
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    function toggleDark() {
+        document.body.classList.toggle('dark');
+        const btn = document.querySelector('.dark-mode-btn');
+        btn.classList.toggle('active');
+    }
+</script>
+</body>
+</html>
